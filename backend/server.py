@@ -210,3 +210,18 @@ def analyze(req: AnalyzeRequest):
         return _engine.analyze(req.fen, req.multipv, req.movetime_ms)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+    
+
+if __name__ == "__main__":
+    import os
+    import uvicorn
+
+    # Optional: fail fast with a clear message
+    if not os.environ.get("STOCKFISH_PATH"):
+        raise RuntimeError(
+            "STOCKFISH_PATH env var not set. "
+            r'In PowerShell: $env:STOCKFISH_PATH="C:\path\to\stockfish.exe"'
+        )
+
+    uvicorn.run(app, host="127.0.0.1", port=8000, log_level="info")
+

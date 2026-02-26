@@ -117,5 +117,5 @@ temp/
 # -----------------------------
 # Not required now. Uncomment if needed later.
 # -----------------------------
-# models/*.bin
-# cache/*.bin
+models/*.bin
+cache/*.bin

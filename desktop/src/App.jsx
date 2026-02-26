@@ -602,7 +602,7 @@ function App() {
           res = await analyzePosition({
             fen: fenAtPly,
             multipv: 3, // requested: in-game analysis MultiPV = 3
-            movetime_ms: 1200, // requested: in-game analysis time = 200ms
+            movetime_ms: 850, // requested: in-game analysis time = 200ms
           });
           localFenCache[fenAtPly] = res;
         }
@@ -1287,7 +1287,7 @@ function App() {
 
         <div style={{ marginTop: 10, fontSize: 13, color: ui.subtext, flexShrink: 0 }}>
           Tip: <b>Analyze position</b> uses your controls (default 3000ms).{" "}
-          <b>Analyze game</b> is fixed to MultiPV 3 / 1200ms.
+          <b>Analyze game</b> is fixed to MultiPV 3 / 850ms.
         </div>
       </div>
     </div>
