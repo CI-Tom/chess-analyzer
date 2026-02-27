@@ -1,7 +1,7 @@
 {
   "name": "chess-analyzer-desktop",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.2.3",
   "main": "main.js",
   "type": "commonjs",
   "description": "Chess analysis desktop application powered by Stockfish",
@@ -19,7 +19,8 @@
   "productName": "Chess Analyzer",
 
   "directories": {
-    "output": "release"
+    "output": "release",
+    "buildResources": "build"
   },
 
   "files": [
@@ -34,6 +35,10 @@
     {
       "from": "resources/chess-analyzer-backend.exe",
       "to": "chess-analyzer-backend.exe"
+    },
+    {
+      "from": "resources/stockfish.exe",
+      "to": "stockfish.exe"
     }
   ],
 

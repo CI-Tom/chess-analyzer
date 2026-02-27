@@ -1,6 +1,6 @@
 const { app, BrowserWindow } = require("electron");
 const path = require("path");
-const { spawn } = require("child_process");
+const { execFile } = require("child_process");
 
 // IMPORTANT: must match package.json build.appId exactly
 app.setAppUserModelId("com.chessanalyzer.mvp");
@@ -18,11 +18,9 @@ function getBackendExePath() {
 
 function getStockfishPath() {
   if (app.isPackaged) {
-    // If you are NOT packaging stockfish, this will not exist.
-    // In that case you should prompt user / config later.
     return path.join(process.resourcesPath, "stockfish.exe");
   }
-  // dev path
+  // Dev path (local stockfish folder)
   return path.join(__dirname, "..", "stockfish", "stockfish.exe");
 }
 
@@ -30,22 +28,30 @@ function startBackend() {
   const backendExe = getBackendExePath();
   const stockfishExe = getStockfishPath();
 
-  backendProc = spawn(backendExe, [], {
-    env: {
-      ...process.env,
-      STOCKFISH_PATH: stockfishExe,
+  backendProc = execFile(
+    backendExe,
+    [],
+    {
+      windowsHide: true,
+      env: {
+        ...process.env,
+        STOCKFISH_PATH: stockfishExe,
+      },
     },
-    windowsHide: true,
-    stdio: "ignore",
-  });
+    (err, stdout, stderr) => {
+      // This callback only fires if the process exits or errors.
+      // Helpful for debugging when analysis "Failed to fetch".
+      if (err) {
+        console.error("Backend failed:", err);
+      }
+      if (stdout) console.log("Backend stdout:", stdout);
+      if (stderr) console.error("Backend stderr:", stderr);
+    }
+  );
 
   backendProc.on("exit", (code) => {
     backendProc = null;
     console.log("Backend exited with code:", code);
-  });
-
-  backendProc.on("error", (err) => {
-    console.error("Failed to start backend:", err);
   });
 }
 
