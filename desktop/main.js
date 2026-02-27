@@ -35,7 +35,7 @@ function startBackend() {
       windowsHide: true,
       env: {
         ...process.env,
-        STOCKFISH_PATH: stockfishExe,
+        STOCKFISH_PATH: stockfishExe
       },
     },
     (err, stdout, stderr) => {
@@ -96,12 +96,20 @@ app.whenReady().then(() => {
   });
 });
 
-app.on("before-quit", () => {
+function stopBackend() {
   try {
-    backendProc?.kill();
+    if (backendProc && !backendProc.killed) {
+      backendProc.kill();
+    }
   } catch {}
+  backendProc = null;
+}
+
+app.on("before-quit", () => {
+  stopBackend();
 });
 
 app.on("window-all-closed", () => {
+  stopBackend();
   if (process.platform !== "darwin") app.quit();
 });

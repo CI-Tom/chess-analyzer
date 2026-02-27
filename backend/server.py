@@ -185,20 +185,28 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-STOCKFISH_PATH = os.environ.get("STOCKFISH_PATH", "").strip()
 _engine: Optional[StockfishUCI] = None
 
 
 @app.on_event("startup")
 def startup():
     global _engine
-    if not STOCKFISH_PATH:
+
+    stockfish_path = (os.environ.get("STOCKFISH_PATH") or "").strip()
+
+    if not stockfish_path:
         raise RuntimeError(
-            "STOCKFISH_PATH env var not set. "
-            "In PowerShell: $env:STOCKFISH_PATH='C:\\Tools\\Stockfish\\stockfish.exe'"
+            "STOCKFISH_PATH env var not set. Electron must launch backend with STOCKFISH_PATH."
         )
-    _engine = StockfishUCI(STOCKFISH_PATH)
+
+    if not os.path.exists(stockfish_path):
+        raise RuntimeError(f"Stockfish not found at: {stockfish_path}")
+
+    # Optional: extra safety (helps avoid Errno 22 for directories etc.)
+    if not os.path.isfile(stockfish_path):
+        raise RuntimeError(f"STOCKFISH_PATH is not a file: {stockfish_path}")
+
+    _engine = StockfishUCI(stockfish_path)
 
 
 @app.post("/analyze", response_model=AnalyzeResponse)
