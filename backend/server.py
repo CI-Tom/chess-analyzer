@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import chess
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -19,6 +19,14 @@ class StockfishUCI:
         if not os.path.exists(path):
             raise FileNotFoundError(f"Stockfish not found at: {path}")
 
+        creationflags = 0
+        startupinfo = None
+
+        if os.name == "nt":
+            creationflags = subprocess.CREATE_NO_WINDOW
+            startupinfo = subprocess.STARTUPINFO()
+            startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+
         self.proc = subprocess.Popen(
             [path],
             stdin=subprocess.PIPE,
@@ -26,6 +34,8 @@ class StockfishUCI:
             stderr=subprocess.STDOUT,
             text=True,
             bufsize=1,
+            creationflags=creationflags,
+            startupinfo=startupinfo,
         )
 
         self._q: "queue.Queue[str]" = queue.Queue()
@@ -132,7 +142,7 @@ class StockfishUCI:
             mv = chess.Move.from_uci(bestmove)
             if mv in b.legal_moves:
                 bestmove_san = b.san(mv)
-        except Exception:
+        except (ValueError, chess.InvalidMoveError):
             bestmove_san = None
 
         # Convert each PV to SAN
@@ -160,7 +170,7 @@ def uci_line_to_san(fen: str, uci_moves: List[str]) -> List[str]:
                 break
             san_moves.append(board.san(mv))
             board.push(mv)
-        except Exception:
+        except (ValueError, chess.InvalidMoveError):
             break
     return san_moves
 
@@ -215,8 +225,6 @@ _engine: Optional[StockfishUCI] = None
 
 @app.on_event("startup")
 def startup():
-    global _engine
-
     stockfish_path = resolve_stockfish_path()
 
     if not stockfish_path:
@@ -225,18 +233,22 @@ def startup():
             "next to chess-analyzer-backend.exe."
         )
 
-    _engine = StockfishUCI(stockfish_path)
+    engine = StockfishUCI(stockfish_path)
+    app.state.engine = engine
+
+
+def get_engine() -> StockfishUCI:
+    if not hasattr(app.state, "engine") or app.state.engine is None:
+        raise HTTPException(status_code=500, detail="Engine not initialized.")
+    return app.state.engine
 
 
 @app.post("/analyze", response_model=AnalyzeResponse)
-def analyze(req: AnalyzeRequest):
-    global _engine
-    if _engine is None:
-        raise HTTPException(status_code=500, detail="Engine not initialized.")
+def analyze(req: AnalyzeRequest, engine: StockfishUCI = Depends(get_engine)):
     try:
-        return _engine.analyze(req.fen, req.multipv, req.movetime_ms)
+        return engine.analyze(req.fen, req.multipv, req.movetime_ms)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 if __name__ == "__main__":
