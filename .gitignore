@@ -1,121 +1,115 @@
-# -----------------------------
-# OS / Editor junk
-# -----------------------------
+############################################
+# SECURITY / SECRETS (never commit)
+############################################
+.env
+.env.*
+!.env.example
+*.local
+*.secret
+*.key
+*.pem
+*.pfx
+*.p12
+secrets/
+credentials/
+**/config.local.*
+**/*token*
+**/*secret*
+**/*apikey*
+**/*api_key*
+
+############################################
+# OS / Editor
+############################################
 .DS_Store
 Thumbs.db
-desktop.ini
+Desktop.ini
+$RECYCLE.BIN/
 
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-
+.vscode/
 .idea/
 *.swp
 *.swo
 
-# -----------------------------
-# Logs
-# -----------------------------
+############################################
+# Logs / Runtime output
+############################################
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
+logs/
+tmp/
+temp/
+cache/
+*.pid
 
-# -----------------------------
-# Node / Vite / React (frontend)
-# -----------------------------
-node_modules/
-dist/
-build/
-.vite/
-*.tsbuildinfo
-
-# If your frontend is inside /desktop
-desktop/node_modules/
-desktop/dist/
-desktop/build/
-desktop/.vite/
-
-# -----------------------------
-# Electron packaging outputs
-# -----------------------------
-release/
-out/
-*.exe
-*.msi
-*.zip
-*.7z
-*.dmg
-*.AppImage
-*.deb
-*.rpm
-
-# Keep your actual source EXE out of Git too (Stockfish is handled below)
-# (Comment this out if you ever intentionally commit app builds)
-
-# -----------------------------
-# Python backend
-# -----------------------------
+############################################
+# Python (backend)
+############################################
 __pycache__/
 *.py[cod]
-*$py.class
 
+.venv/
+venv/
+ENV/
+env/
+.python-version
+
+# Test / typecheck / coverage caches
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
-.coverage.*
+coverage.xml
 htmlcov/
 
-.venv/
-venv/
-env/
-ENV/
+# Build outputs
+backend/build/
+backend/dist/
+build/
+dist/
 
-# If you create virtual envs inside backend folder
-backend/.venv/
-backend/venv/
+############################################
+# Node / Vite / Electron (desktop)
+############################################
+node_modules/
+desktop/node_modules/
 
-# Python local env files
-.env
-.env.*
-!.env.example
+desktop/dist/
+desktop/.vite/
+desktop/.cache/
+desktop/build/
 
-# -----------------------------
-# Stockfish / engines (local only)
-# -----------------------------
+# Electron-builder outputs (installers / unpacked)
+desktop/release/
+desktop/out/
+desktop/.electron-builder/
+desktop/.builder/
+desktop/.electron/
+
+############################################
+# Installers / binaries (do NOT commit)
+############################################
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+*.zip
+*.7z
+
+############################################
+# Bundled engine / resources binaries (do NOT commit)
+############################################
 stockfish/
 engine/
-*.nnue
+desktop/resources/*.exe
+desktop/resources/**/*.exe
+**/stockfish*.exe
 
-# If you later use a custom engines folder anywhere:
-engines/
-
-# -----------------------------
-# Runtime temp / cache files
-# -----------------------------
-tmp/
-temp/
-.cache/
-
-# -----------------------------
-# SQLite / local databases (if you add later)
-# -----------------------------
-*.sqlite
-*.sqlite3
-*.db
-
-# -----------------------------
-# Misc app-generated files
-# -----------------------------
-*.pgn.bak
-*.tmp
-
-# -----------------------------
-# Not required now. Uncomment if needed later.
-# -----------------------------
-models/*.bin
-cache/*.bin
+############################################
+# Electron runtime folders (sometimes created locally)
+############################################
+**/User Data/
+**/GPUCache/
+**/Code Cache/
+**/Crashpad/
