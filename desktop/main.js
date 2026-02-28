@@ -1,30 +1,51 @@
+// desktop/main.js
+
 const { app, BrowserWindow } = require("electron");
 const path = require("path");
-const { execFile } = require("child_process");
+const { execFile, execSync } = require("child_process");
 
-// IMPORTANT: must match package.json build.appId exactly
 app.setAppUserModelId("com.chessanalyzer.mvp");
 
 let backendProc = null;
 
 function getBackendExePath() {
+  // Packaged (installed) app: backend is copied into resources via electron-builder extraResources
   if (app.isPackaged) {
-    // from extraResources -> resources/
     return path.join(process.resourcesPath, "chess-analyzer-backend.exe");
   }
-  // dev: built backend exe
+  // Dev: backend exe built by PyInstaller
   return path.join(__dirname, "..", "backend", "dist", "chess-analyzer-backend.exe");
 }
 
 function getStockfishPath() {
+  // Packaged: stockfish copied into resources via extraResources
   if (app.isPackaged) {
     return path.join(process.resourcesPath, "stockfish.exe");
   }
-  // Dev path (local stockfish folder)
+  // Dev: stockfish in repo folder
   return path.join(__dirname, "..", "stockfish", "stockfish.exe");
 }
 
+function stopBackend() {
+  // Kill the process we started (and its children)
+  try {
+    if (backendProc?.pid) {
+      execSync(`taskkill /PID ${backendProc.pid} /T /F`, { stdio: "ignore" });
+    }
+  } catch {}
+
+  // Safety net: kill any stray backend left running (prevents "works once" / port stuck)
+  try {
+    execSync(`taskkill /IM chess-analyzer-backend.exe /T /F`, { stdio: "ignore" });
+  } catch {}
+
+  backendProc = null;
+}
+
 function startBackend() {
+  // Always clean up any leftover instance first
+  stopBackend();
+
   const backendExe = getBackendExePath();
   const stockfishExe = getStockfishPath();
 
@@ -32,18 +53,15 @@ function startBackend() {
     backendExe,
     [],
     {
-      windowsHide: true,
+      windowsHide: true, // hide any console window if it would appear
       env: {
         ...process.env,
-        STOCKFISH_PATH: stockfishExe
+        STOCKFISH_PATH: stockfishExe,
       },
     },
+    // Callback fires if process exits or errors
     (err, stdout, stderr) => {
-      // This callback only fires if the process exits or errors.
-      // Helpful for debugging when analysis "Failed to fetch".
-      if (err) {
-        console.error("Backend failed:", err);
-      }
+      if (err) console.error("Backend exited/errored:", err);
       if (stdout) console.log("Backend stdout:", stdout);
       if (stderr) console.error("Backend stderr:", stderr);
     }
@@ -51,7 +69,7 @@ function startBackend() {
 
   backendProc.on("exit", (code) => {
     backendProc = null;
-    console.log("Backend exited with code:", code);
+    console.log("Backend exit code:", code);
   });
 }
 
@@ -65,10 +83,9 @@ function createWindow() {
     },
   });
 
-  // Helps Windows shell correctly associate icon/identity for the window
-  win.setAppDetails({ appId: "com.chessanalyzer.mvp" });
+  const isDev = !app.isPackaged;
 
-  // Debug hooks
+  // Helpful debugging hooks (safe to keep)
   win.webContents.on("did-fail-load", (event, errorCode, errorDescription, validatedURL) => {
     console.error("did-fail-load", { errorCode, errorDescription, validatedURL });
   });
@@ -76,14 +93,11 @@ function createWindow() {
     console.error("render-process-gone", details);
   });
 
-  const isDev = !app.isPackaged;
-
   if (isDev) {
     win.loadURL("http://localhost:5173");
   } else {
-    // packaged app path
+    // Packaged: load the built Vite files from dist/
     win.loadFile(path.join(app.getAppPath(), "dist", "index.html"));
-    // win.webContents.openDevTools({ mode: "detach" });
   }
 }
 
@@ -96,19 +110,12 @@ app.whenReady().then(() => {
   });
 });
 
-function stopBackend() {
-  try {
-    if (backendProc && !backendProc.killed) {
-      backendProc.kill();
-    }
-  } catch {}
-  backendProc = null;
-}
-
+// Make sure backend dies when the app is quitting
 app.on("before-quit", () => {
   stopBackend();
 });
 
+// Also stop backend when all windows are closed
 app.on("window-all-closed", () => {
   stopBackend();
   if (process.platform !== "darwin") app.quit();

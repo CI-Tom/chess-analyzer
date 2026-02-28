@@ -1,12 +1,12 @@
 import os
+import queue
+import re
 import subprocess
 import threading
-import queue
 import time
-import re
-import chess
-from typing import Optional, List, Dict, Any
+from typing import Any, Dict, List, Optional
 
+import chess
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -222,6 +222,7 @@ def analyze(req: AnalyzeRequest):
 
 if __name__ == "__main__":
     import os
+
     import uvicorn
 
     # Optional: fail fast with a clear message
