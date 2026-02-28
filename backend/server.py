@@ -1,9 +1,11 @@
 import os
+import sys
 import queue
 import re
 import subprocess
 import threading
 import time
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import chess
@@ -176,6 +178,29 @@ class AnalyzeResponse(BaseModel):
     primary: Optional[Dict[str, Any]] = None
 
 
+def resolve_stockfish_path() -> str:
+    # 1) Env var wins (Electron sets this)
+    p = (os.environ.get("STOCKFISH_PATH") or "").strip()
+    if p and os.path.isfile(p):
+        return p
+
+    # 2) Packaged (PyInstaller): look next to the backend exe
+    # sys.executable points to chess-analyzer-backend.exe when frozen
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        candidate = exe_dir / "stockfish.exe"
+        if candidate.is_file():
+            return str(candidate)
+
+    # 3) Dev fallback: repo_root/stockfish/stockfish.exe
+    here = Path(__file__).resolve()
+    candidate = here.parent.parent / "stockfish" / "stockfish.exe"
+    if candidate.is_file():
+        return str(candidate)
+
+    return ""
+
+
 app = FastAPI()
 
 app.add_middleware(
@@ -192,19 +217,13 @@ _engine: Optional[StockfishUCI] = None
 def startup():
     global _engine
 
-    stockfish_path = (os.environ.get("STOCKFISH_PATH") or "").strip()
+    stockfish_path = resolve_stockfish_path()
 
     if not stockfish_path:
         raise RuntimeError(
-            "STOCKFISH_PATH env var not set. Electron must launch backend with STOCKFISH_PATH."
+            "Stockfish not found. Either set STOCKFISH_PATH, or place stockfish.exe "
+            "next to chess-analyzer-backend.exe."
         )
-
-    if not os.path.exists(stockfish_path):
-        raise RuntimeError(f"Stockfish not found at: {stockfish_path}")
-
-    # Optional: extra safety (helps avoid Errno 22 for directories etc.)
-    if not os.path.isfile(stockfish_path):
-        raise RuntimeError(f"STOCKFISH_PATH is not a file: {stockfish_path}")
 
     _engine = StockfishUCI(stockfish_path)
 
@@ -218,19 +237,15 @@ def analyze(req: AnalyzeRequest):
         return _engine.analyze(req.fen, req.multipv, req.movetime_ms)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-    
+
 
 if __name__ == "__main__":
-    import os
-
     import uvicorn
 
     # Optional: fail fast with a clear message
-    if not os.environ.get("STOCKFISH_PATH"):
+    if not resolve_stockfish_path():
         raise RuntimeError(
-            "STOCKFISH_PATH env var not set. "
-            r'In PowerShell: $env:STOCKFISH_PATH="C:\path\to\stockfish.exe"'
+            "Stockfish not found. Set STOCKFISH_PATH or put stockfish.exe next to the backend exe."
         )
 
     uvicorn.run(app, host="127.0.0.1", port=8000, log_level="info")
-

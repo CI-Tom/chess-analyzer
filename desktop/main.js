@@ -36,7 +36,9 @@ function stopBackend() {
 
   // Safety net: kill any stray backend left running (prevents "works once" / port stuck)
   try {
-    execSync(`taskkill /IM chess-analyzer-backend.exe /T /F`, { stdio: "ignore" });
+    if(app.isPackaged) {
+      execSync(`taskkill /IM chess-analyzer-backend.exe /T /F`, { stdio: "ignore" });
+    }
   } catch {}
 
   backendProc = null;
@@ -54,6 +56,7 @@ function startBackend() {
     [],
     {
       windowsHide: true, // hide any console window if it would appear
+      stdio: "ignore",
       env: {
         ...process.env,
         STOCKFISH_PATH: stockfishExe,
@@ -67,9 +70,8 @@ function startBackend() {
     }
   );
 
-  backendProc.on("exit", (code) => {
+  backendProc.on("exit", () => {
     backendProc = null;
-    console.log("Backend exit code:", code);
   });
 }
 
